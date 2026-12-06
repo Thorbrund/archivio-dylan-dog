@@ -11,6 +11,7 @@
 /* Tutto locale: nessun font, script o servizio esterno. */
 :root{color-scheme:dark;--bg:#0e0c0c;--panel:#191515;--line:#2e2626;--ink:#f1ebe2;--mute:#a99f95;--red:#d0142c;--redd:#6e0c18;--ok:#2f9e5b;--okd:#11391f;--head:"Anton","sans-serif-condensed","Roboto Condensed",Impact,"Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.num,.big{font-family:var(--head);font-weight:700;letter-spacing:.01em}
 header{padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 10px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;border-bottom:4px solid var(--red)}
@@ -22,7 +23,7 @@ nav button{flex:1}
 nav button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
 main{padding:14px max(5vw,16px) 48px;max-width:1240px;margin:auto}
 .view{display:none}.view.on{display:block}
-@media(min-width:900px){nav{display:none}.view{display:block}main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}#vCheck{position:sticky;top:16px}}
+@media(min-width:900px){nav{display:none}.view{display:block}main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}#vCheck{position:sticky;top:16px}#vMore{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}#vMore .card{margin:0}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
 h2{margin:0 0 12px;font-size:24px}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
@@ -31,33 +32,64 @@ input,select,textarea{width:100%;font:16px system-ui,sans-serif;padding:11px 12p
 :focus-visible{outline:3px solid #ffb3bd;outline-offset:2px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btns>*{flex:1 1 auto}
-button,.btnlike{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#2a2323;color:var(--ink);font:700 16px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button,.btnlike{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#2a2323;color:var(--ink);font:700 16px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.okb{background:var(--ok);border-color:var(--ok);color:#fff}
 button:disabled{opacity:.5}
-.verdict{margin-top:14px;border-radius:14px;padding:16px;display:grid;gap:4px;min-height:120px;align-content:center}
-.verdict .big{font-size:clamp(30px,9vw,40px);line-height:1.05;display:flex;align-items:center;gap:10px}
+.scanBtn{width:100%;min-height:96px;font-size:20px;border:2px solid var(--red);background:radial-gradient(circle at 50% 30%,#3a0f16,#170d0e 75%)}
+.scanBtn svg{width:40px;height:40px;flex:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0 0}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.verdict{margin-top:14px;border-radius:14px;padding:16px;display:grid;gap:4px;min-height:110px;align-content:center}
+.verdict .big{font-size:clamp(28px,8.5vw,40px);line-height:1.05;display:flex;align-items:center;gap:10px}
 .verdict.have{background:var(--redd);border:2px solid var(--red)}
 .verdict.miss{background:var(--okd);border:2px solid var(--ok)}
 .verdict.idle{background:#151111;border:2px dashed var(--line);color:var(--mute);text-align:center}
 .verdict p{margin:0}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:6px}.tools>div{flex:1 1 160px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;flex:1}.seg button[aria-pressed=true]{background:#4a3a3a}
 .series{margin-top:18px}
 .series h3{font:600 16px system-ui,sans-serif;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;color:var(--mute)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}
 .cell{min-height:52px;border-radius:8px;background:#221b1b;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;color:var(--ink);font:inherit}
 .cell .num{font-size:21px;line-height:1}
 .cell .t{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.cell.hit{outline:3px solid var(--ok)}
+.rows{display:grid;gap:4px}
+.r{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:4px 12px;border-radius:8px;background:#1f1919;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;width:100%}
+.r .num{font-size:24px;text-align:right}
+.r .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .t.no{color:var(--mute);font-style:italic}
+.r small{color:var(--mute);font-size:13px}
+.r.notown{background:transparent;border-style:dashed}
+.cell.hit,.r.hit{outline:3px solid var(--ok)}
+.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.miss{background:var(--okd);color:#cfeedd}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
-.sheet{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:4px solid var(--red);padding:18px max(5vw,16px) calc(24px + env(safe-area-inset-bottom));display:none;z-index:5;box-shadow:0 -10px 40px #000a}
+.sheet{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:4px solid var(--red);padding:18px max(5vw,16px) calc(24px + env(safe-area-inset-bottom));display:none;z-index:15;box-shadow:0 -10px 40px #000a}
 .sheet.show{display:block}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;background:#f1ebe2;color:#111;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;background:#f1ebe2;color:#111;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:30;font-weight:600}
 .toast.show{display:flex}.toast button{min-height:40px;background:#111;color:#fff;border:0}
-.warn{border-color:#8a6a1a;background:#221c0d}
-textarea{min-height:100px}
+textarea{min-height:110px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
-@media (prefers-reduced-motion:no-preference){.verdict.have,.verdict.miss{animation:pop .2s ease-out}@keyframes pop{from{transform:scale(.97);opacity:.5}}}
+/* ---- scanner ---- */
+.scan{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+.scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.boxWrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.box{width:min(72vw,420px);height:min(26vw,150px);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 100vmax #000a}
+.box.read{border-color:#7ff0a8}
+.sTop,.sBot{position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sTop select{flex:1 1 140px;width:auto}
+.sMid{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:8px;pointer-events:none}
+.sHint{background:#000c;padding:8px 14px;border-radius:999px;font-weight:600;text-align:center;margin:0 12px}
+.sBot{margin-top:auto;padding-bottom:calc(12px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch}
+.res{background:var(--panel);border-radius:16px;padding:14px;border:2px solid var(--line)}
+.res.have{border-color:var(--red)}.res.miss{border-color:var(--ok)}
+.resTop{display:flex;align-items:center;gap:10px}
+.resTop .num{font-size:46px;line-height:1;flex:1;text-align:center}
+.resTop button{min-width:56px;font-size:24px;padding:0}
+.res .big{font-size:26px;text-align:center;margin:6px 0 0;display:flex;justify-content:center;align-items:center;gap:8px}
+.res .t{text-align:center;color:var(--mute);margin:0}
+.sCount{color:#ddd;text-align:center;font-size:14px;background:#000a;border-radius:8px;padding:4px;margin:8px 0 0}
+@media (prefers-reduced-motion:no-preference){.verdict.have,.verdict.miss,.res{animation:pop .2s ease-out}@keyframes pop{from{transform:scale(.97);opacity:.5}}}
 </style>
 </head>
 <body>
@@ -73,7 +105,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <main>
 <section id="vCheck" class="view on">
   <div class="card">
-    <h2>Ce l'ho già?</h2>
+    <button type="button" class="scanBtn" id="scanBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h7M32 6h7a3 3 0 0 1 3 3v7M42 32v7a3 3 0 0 1-3 3h-7M16 42H9a3 3 0 0 1-3-3v-7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="13" y="19" width="22" height="10" rx="2" fill="#d0142c"/></svg>Inquadra un albo</button>
+    <p class="hint">Punta la fotocamera sul numero stampato in copertina: lo riconosco e ti dico se ce l'hai. Funziona anche senza internet.</p>
+    <p class="or">oppure scrivi il numero</p>
     <form id="manual" autocomplete="off">
       <div class="row">
         <div><label for="serie">Serie</label><select id="serie"></select></div>
@@ -94,10 +128,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
   <div class="card">
     <h2>La collezione</h2>
     <div class="tools">
-      <div><label for="q">Cerca numero o titolo</label><input id="q" type="search" placeholder="es. 42"></div>
+      <div><label for="q">Cerca numero o titolo</label><input id="q" type="search" placeholder="es. 42 oppure una parola del titolo"></div>
       <div><label for="f">Serie</label><select id="f"><option value="">Tutte</option></select></div>
+      <div class="seg" role="group" aria-label="Vista"><button type="button" id="vwRows" aria-pressed="true">Elenco</button><button type="button" id="vwGrid" aria-pressed="false">Griglia</button></div>
     </div>
     <div id="list"></div>
+    <div id="others" class="series"></div>
     <div id="missWrap" class="series"></div>
   </div>
 </section>
@@ -105,13 +141,21 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <section id="vMore" class="view">
   <div class="card">
     <h2>Caricamento rapido</h2>
-    <p class="hint">Per la prima catalogazione: scegli la serie e scrivi i numeri che hai, con virgole e intervalli. Esempio: <b>1-120, 125, 130-140</b></p>
+    <p class="hint">Per la prima catalogazione senza fotocamera: scegli la serie e scrivi i numeri che hai, con virgole e intervalli. Esempio: <b>1-120, 125, 130-140</b></p>
     <label for="bulkSerie">Serie</label><select id="bulkSerie"></select>
     <label for="bulk">Numeri</label><textarea id="bulk" placeholder="1-120, 125, 130-140"></textarea>
     <div class="btns"><button type="button" class="pri" id="bulkBtn">Aggiungi tutti</button></div>
     <p class="hint" id="bulkMsg" role="status"></p>
   </div>
-  <div class="card" id="backupCard">
+  <div class="card">
+    <h2>Elenco dei titoli</h2>
+    <p class="hint">Incolla l'elenco dei titoli di una serie, una riga per albo, con il numero all'inizio. Esempio: <b>1 Titolo del primo albo</b>. Va bene anche copiare una tabella da un sito: riconosco numero e titolo. I titoli compaiono in collezione e nella ricerca, anche per gli albi che non hai.</p>
+    <label for="titSerie">Serie</label><select id="titSerie"></select>
+    <label for="titText">Titoli</label><textarea id="titText" placeholder="1 Titolo del primo albo&#10;2 Titolo del secondo albo"></textarea>
+    <div class="btns"><button type="button" class="pri" id="titBtn">Importa titoli</button><button type="button" id="titDel">Cancella titoli importati</button></div>
+    <p class="hint" id="titMsg" role="status"></p>
+  </div>
+  <div class="card">
     <h2>Copia di sicurezza</h2>
     <p class="hint">La collezione sta solo in questo telefono. Ogni tanto salva una copia: se cambi telefono o cancelli i dati del browser, la recuperi da qui.</p>
     <p class="hint" id="lastBackup"></p>
@@ -120,18 +164,30 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
       <label class="btnlike" for="impFile">Ripristina da copia<input type="file" id="impFile" accept=".json,application/json"></label>
     </div>
     <p class="hint" id="impMsg" role="status"></p>
-  </div>
-  <div class="card">
-    <h2>Informazioni</h2>
     <p class="hint" id="storeInfo">Funziona anche senza internet. Nessun account, nessun dato inviato online.</p>
   </div>
 </section>
 </main>
 
+<div class="scan" id="scan" hidden role="dialog" aria-label="Inquadra il numero dell'albo">
+  <video id="vid" playsinline muted></video>
+  <div class="boxWrap"><div class="box" id="box"></div></div>
+  <div class="sTop">
+    <button type="button" id="scanClose">✕ Chiudi</button>
+    <select id="scanSerie" aria-label="Serie"></select>
+    <button type="button" id="torch" hidden aria-pressed="false">Luce</button>
+  </div>
+  <div class="sMid"><p class="sHint" id="sHint" role="status">Accendo la fotocamera…</p></div>
+  <div class="sBot">
+    <div class="res" id="res" hidden aria-live="polite"></div>
+    <p class="sCount" id="sCount" hidden></p>
+  </div>
+</div>
+
 <div class="sheet" id="sheet" role="dialog" aria-labelledby="shTitle">
   <h2 id="shTitle"></h2>
   <label for="shT">Titolo</label><input id="shT">
-  <div class="btns"><button class="pri" id="shSave">Salva</button><button id="shDel">Togli</button><button id="shClose">Chiudi</button></div>
+  <div class="btns"><button class="pri" id="shSave">Salva</button><button id="shDel">Togli dalla collezione</button><button id="shClose">Chiudi</button></div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Annulla</button></div>
 
@@ -142,32 +198,42 @@ const SNAME=Object.fromEntries(SERIES);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const opts=SERIES.map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-$("serie").innerHTML=opts;$("bulkSerie").innerHTML=opts;$("f").innerHTML+=opts;
+for(const id of["serie","bulkSerie","titSerie","scanSerie"])$(id).innerHTML=opts;$("f").innerHTML+=opts;
 const key=(s,n)=>s+"-"+n;
 const nome=(s,n)=>(s==="regolare"?"Dylan Dog":SNAME[s])+" n. "+n;
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-let items=new Map(),lastHit=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let items=new Map(),cat=new Map(),lastHit=null;
+const titleOf=(s,n)=>items.get(key(s,n))?.titolo||cat.get(key(s,n))||"";
 
 /* ---------- memoria del telefono (IndexedDB) ---------- */
 let dbp=null;
-function idb(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("archivio-dd",1);r.onupgradeneeded=()=>r.result.createObjectStore("albi",{keyPath:"k"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
-async function tx(mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction("albi",mode);const st=t.objectStore("albi");const out=fn(st);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-const clean=v=>({serie:SNAME[v.serie]?v.serie:"altro",numero:Math.trunc(+v.numero),titolo:String(v.titolo||"").slice(0,200),aggiunto:String(v.aggiunto||"")});
-async function load(){const all=await tx("readonly",st=>st.getAll());items=new Map();for(const v of all||[]){const c=clean(v);if(c.numero>0)items.set(key(c.serie,c.numero),c)}render()}
-async function putMany(list){await tx("readwrite",st=>{for(const it of list)st.put({...it,k:key(it.serie,it.numero)})});for(const it of list)items.set(key(it.serie,it.numero),it);render()}
+function idb(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("archivio-dd",2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("albi"))d.createObjectStore("albi",{keyPath:"k"});if(!d.objectStoreNames.contains("titoli"))d.createObjectStore("titoli",{keyPath:"k"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function tx(store,mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction(store,mode);const out=fn(t.objectStore(store));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const clean=v=>({serie:SNAME[v.serie]?v.serie:"altro",numero:Math.trunc(+v.numero),titolo:String(v.titolo||"").trim().slice(0,200),aggiunto:String(v.aggiunto||"")});
+async function load(){
+  const all=await tx("albi","readonly",st=>st.getAll());items=new Map();for(const v of all||[]){const c=clean(v);if(c.numero>0)items.set(key(c.serie,c.numero),c)}
+  const tt=await tx("titoli","readonly",st=>st.getAll());cat=new Map();for(const v of tt||[])if(v&&v.k&&v.titolo)cat.set(v.k,String(v.titolo));
+  render();check();titInfo();
+}
+async function putMany(list){await tx("albi","readwrite",st=>{for(const it of list)st.put({...it,k:key(it.serie,it.numero)})});for(const it of list)items.set(key(it.serie,it.numero),it);render()}
 const put=it=>putMany([it]);
-async function del(s,n){await tx("readwrite",st=>st.delete(key(s,n)));items.delete(key(s,n));render()}
+async function del(s,n){await tx("albi","readwrite",st=>st.delete(key(s,n)));items.delete(key(s,n));render()}
+async function addAlbo(s,n,titolo){const old=items.get(key(s,n));await put({serie:s,numero:n,titolo:titolo||old?.titolo||"",aggiunto:old?.aggiunto||today()})}
 
-/* ---------- verifica numero, dal vivo ---------- */
-function readForm(){const n=parseInt($("numero").value,10);return n>0?{serie:$("serie").value,numero:n,titolo:$("titolo").value.trim()}:null}
+/* ---------- verifica numero scritto, dal vivo ---------- */
+function readForm(){const n=parseInt($("numero").value,10);return n>0&&n<100000?{serie:$("serie").value,numero:n,titolo:$("titolo").value.trim()}:null}
+const ICON_HAVE=`<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3" fill="none"/></svg>`;
+const ICON_MISS=`<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3"/></svg>`;
 function check(){
   const f=readForm(),v=$("verdict"),b=$("addBtn");
   if(!f){v.className="verdict idle";v.innerHTML="<p>Scrivi il numero: la risposta compare subito.</p>";b.disabled=true;b.textContent="Aggiungi alla collezione";lastHit=null;return}
-  const it=items.get(key(f.serie,f.numero));lastHit=key(f.serie,f.numero);
+  const it=items.get(key(f.serie,f.numero)),t=titleOf(f.serie,f.numero);lastHit=key(f.serie,f.numero);
   v.className="verdict "+(it?"have":"miss");
   v.innerHTML=it
-    ?`<div class="big"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3" fill="none"/></svg>CE L'HAI GIÀ</div><p>${esc(nome(f.serie,f.numero))}${it.titolo?" · "+esc(it.titolo):""}</p><p><b>Non comprarlo.</b></p>`
-    :`<div class="big"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3"/></svg>NON CE L'HAI</div><p>${esc(nome(f.serie,f.numero))}</p><p><b>Puoi comprarlo.</b></p>`;
+    ?`<div class="big">${ICON_HAVE}CE L'HAI GIÀ</div><p>${esc(nome(f.serie,f.numero))}${t?" · "+esc(t):""}</p><p><b>Non comprarlo.</b></p>`
+    :`<div class="big">${ICON_MISS}NON CE L'HAI</div><p>${esc(nome(f.serie,f.numero))}${t?" · "+esc(t):""}</p><p><b>Puoi comprarlo.</b></p>`;
   const nuovoTitolo=f.titolo&&f.titolo!==it?.titolo;
   b.disabled=!!it&&!nuovoTitolo;b.textContent=!it?"L'ho comprato: aggiungilo":nuovoTitolo?"Salva il titolo":"Già in collezione";
 }
@@ -177,21 +243,37 @@ $("manual").addEventListener("submit",async e=>{
   const old=items.get(key(f.serie,f.numero)),b=$("addBtn");
   if(old&&(!f.titolo||f.titolo===old.titolo)){$("numero").select();return}
   b.disabled=true;b.textContent="Salvataggio…";
-  try{await put({...f,titolo:f.titolo||old?.titolo||"",aggiunto:old?.aggiunto||today()});toast(old?"Titolo salvato":"Aggiunto "+nome(f.serie,f.numero));check()}
+  try{await addAlbo(f.serie,f.numero,f.titolo);toast(old?"Titolo salvato":"Aggiunto "+nome(f.serie,f.numero));check()}
   catch(err){b.disabled=false;b.textContent="Non salvato: riprova"}
 });
 $("clearBtn").onclick=()=>{$("numero").value="";$("titolo").value="";check();$("numero").focus()};
 
 /* ---------- elenco ---------- */
 const compress=a=>{const o=[];for(let i=0;i<a.length;i++){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+"–"+a[j]:String(a[i]));i=j}return o.join(", ")};
+let mode=lsGet("dd-vista")==="griglia"?"griglia":"elenco";
+function setMode(m){mode=m;lsSet("dd-vista",m);$("vwRows").setAttribute("aria-pressed",m==="elenco");$("vwGrid").setAttribute("aria-pressed",m==="griglia");render()}
+$("vwRows").onclick=()=>setMode("elenco");$("vwGrid").onclick=()=>setMode("griglia");
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function matches(s,n,q){if(!q)return true;if(/^\d+$/.test(q))return String(n)===q||(q.length>1&&String(n).startsWith(q));return norm(titleOf(s,n)).includes(q)}
+function rowHtml(i){const id=key(i.serie,i.numero),t=titleOf(i.serie,i.numero);
+  return mode==="griglia"
+    ?`<button class="cell${id===lastHit?" hit":""}" data-k="${esc(id)}" aria-label="${esc(nome(i.serie,i.numero)+(t?", "+t:""))}"><span class="num">${i.numero}</span>${t?`<span class="t">${esc(t)}</span>`:""}</button>`
+    :`<button class="r${id===lastHit?" hit":""}" data-k="${esc(id)}"><span class="num">${i.numero}</span><span class="t${t?"":" no"}">${t?esc(t):"senza titolo"}</span><small>${i.aggiunto?esc(i.aggiunto.split("-").reverse().join("/")):""}</small></button>`}
 function render(){
   $("tot").textContent=items.size;
-  const q=$("q").value.trim().toLowerCase(),f=$("f").value;
-  const arr=[...items.values()].filter(it=>(!f||it.serie===f)&&(!q||String(it.numero)===q||it.titolo.toLowerCase().includes(q)||(q.length>1&&String(it.numero).startsWith(q))));
-  if(!items.size){$("list").innerHTML=`<p class="empty">Ancora nessun albo. Scrivi un numero in «Controlla» o usa il caricamento rapido in «Altro».</p>`;$("missWrap").innerHTML="";return}
-  $("list").innerHTML=!arr.length?`<p class="empty">Nessun albo trovato${/^\d+$/.test(q)?": il n. "+esc(q)+" non ce l'hai":""}.</p>`:SERIES.map(([k,name])=>{
+  const q=norm($("q").value.trim()),f=$("f").value;
+  const arr=[...items.values()].filter(it=>(!f||it.serie===f)&&matches(it.serie,it.numero,q));
+  if(!items.size&&!q){$("list").innerHTML=`<p class="empty">Ancora nessun albo. Tocca «Inquadra un albo» in «Controlla», oppure usa il caricamento rapido in «Altro».</p>`;$("missWrap").innerHTML="";$("others").innerHTML="";return}
+  $("list").innerHTML=!arr.length?`<p class="empty">Nessun albo della tua collezione corrisponde alla ricerca.</p>`:SERIES.map(([k,name])=>{
     const g=arr.filter(i=>i.serie===k).sort((a,b)=>a.numero-b.numero);if(!g.length)return"";
-    return`<div class="series"><h3><span>${name}</span><span>${g.length} albi</span></h3><div class="grid">${g.map(i=>{const id=key(i.serie,i.numero);return`<button class="cell${id===lastHit?" hit":""}" data-k="${esc(id)}" aria-label="${esc(nome(i.serie,i.numero)+(i.titolo?", "+i.titolo:""))}"><span class="num">${i.numero}</span>${i.titolo?`<span class="t">${esc(i.titolo)}</span>`:""}</button>`}).join("")}</div></div>`}).join("");
+    return`<div class="series"><h3><span>${name}</span><span>${g.length} albi</span></h3><div class="${mode==="griglia"?"grid":"rows"}">${g.map(rowHtml).join("")}</div></div>`}).join("");
+  // dall'elenco dei titoli: albi che corrispondono alla ricerca ma non possiedi
+  if(q){
+    const o=[];for(const [k,t] of cat){if(items.has(k))continue;const i=k.lastIndexOf("-"),s=k.slice(0,i),n=+k.slice(i+1);if((!f||s===f)&&matches(s,n,q))o.push({s,n,t})}
+    o.sort((a,b)=>a.s===b.s?a.n-b.n:a.s<b.s?-1:1);
+    if(/^\d+$/.test(q)&&!arr.some(i=>String(i.numero)===q)&&!o.some(x=>String(x.n)===q))o.unshift({s:f||"regolare",n:+q,t:""});
+    $("others").innerHTML=o.length?`<h3><span>Non ce l'hai</span><span>${o.length}</span></h3><div class="rows">${o.slice(0,40).map(x=>`<div class="r notown"><span class="num">${x.n}</span><span class="t${x.t?"":" no"}">${x.t?esc(x.t):esc(nome(x.s,x.n))}</span><span class="tag miss">manca</span></div>`).join("")}</div>`:"";
+  }else $("others").innerHTML="";
   const reg=[...items.values()].filter(i=>i.serie==="regolare").map(i=>i.numero);
   if(reg.length>1&&(!f||f==="regolare")&&!q){
     const max=Math.max(...reg),have=new Set(reg),miss=[];for(let n=1;n<=max;n++)if(!have.has(n))miss.push(n);
@@ -201,15 +283,15 @@ function render(){
 $("q").addEventListener("input",render);$("f").addEventListener("change",render);
 
 /* ---------- schede ---------- */
-for(const b of document.querySelectorAll("nav button"))b.onclick=()=>{for(const x of document.querySelectorAll("nav button"))x.setAttribute("aria-selected",x===b);for(const v of document.querySelectorAll(".view"))v.classList.toggle("on",v.id===b.dataset.v);if(b.dataset.v==="vCheck")$("numero").focus();window.scrollTo(0,0)};
+function showView(v){for(const x of document.querySelectorAll("nav button"))x.setAttribute("aria-selected",x.dataset.v===v);for(const s of document.querySelectorAll(".view"))s.classList.toggle("on",s.id===v);window.scrollTo(0,0)}
+for(const b of document.querySelectorAll("nav button"))b.onclick=()=>showView(b.dataset.v);
 
 /* ---------- scheda albo ---------- */
 let cur=null;
-$("list").addEventListener("click",e=>{const c=e.target.closest(".cell");if(!c)return;cur=items.get(c.dataset.k);if(!cur)return;$("shTitle").textContent=nome(cur.serie,cur.numero);$("shT").value=cur.titolo;$("sheet").classList.add("show")});
+$("list").addEventListener("click",e=>{const c=e.target.closest("[data-k]");if(!c)return;cur=items.get(c.dataset.k);if(!cur)return;$("shTitle").textContent=nome(cur.serie,cur.numero);$("shT").value=titleOf(cur.serie,cur.numero);$("sheet").classList.add("show")});
 $("shClose").onclick=()=>$("sheet").classList.remove("show");
 $("shSave").onclick=async()=>{const t=$("shT").value.trim();try{if(t!==cur.titolo)await put({...cur,titolo:t});$("sheet").classList.remove("show")}catch(e){toast("Non salvato: riprova")}};
 $("shDel").onclick=async()=>{const it=cur;try{await del(it.serie,it.numero);$("sheet").classList.remove("show");toast("Tolto n. "+it.numero,()=>put(it))}catch(e){toast("Non eliminato: riprova")}};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("sheet").classList.remove("show")});
 
 /* ---------- caricamento rapido ---------- */
 function parseNums(s){const out=new Set();for(const p of s.split(/[,;\s]+/)){const m=p.match(/^(\d+)(?:[-–](\d+))?$/);if(!m)continue;let a=+m[1],b=m[2]?+m[2]:a;if(b<a)[a,b]=[b,a];if(b-a>3000)continue;for(let n=a;n<=b;n++)if(n>0)out.add(n)}return[...out]}
@@ -222,35 +304,134 @@ $("bulkBtn").onclick=async()=>{
   b.disabled=false;
 };
 
+/* ---------- elenco dei titoli ---------- */
+function parseTitles(txt){const out=[];for(const line of txt.split(/\r?\n/)){const m=line.match(/^\s*(?:n\.?\s*|#\s*)?(\d{1,5})\s*(?:[\t|;:,.)\]–—-]+\s*)?(.*\S)\s*$/i);if(!m)continue;const n=+m[1];let t=m[2].split("\t").map(x=>x.trim()).filter(x=>x&&!/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(x)&&!/^\d+$/.test(x))[0]||"";t=t.replace(/^["«“]|["»”]$/g,"").trim();if(n>0&&t)out.push({n,t:t.slice(0,200)})}return out}
+function titInfo(){const per={};for(const k of cat.keys()){const s=k.slice(0,k.lastIndexOf("-"));per[s]=(per[s]||0)+1}const parts=Object.entries(per).map(([s,c])=>SNAME[s]+": "+c);$("titMsg").textContent=parts.length?"Titoli presenti — "+parts.join(", ")+".":"Nessun elenco di titoli importato."}
+$("titBtn").onclick=async()=>{
+  const s=$("titSerie").value,list=parseTitles($("titText").value);
+  if(!list.length){$("titMsg").textContent="Non trovo righe con numero e titolo. Esempio: 12 Titolo dell'albo";return}
+  try{await tx("titoli","readwrite",st=>{for(const x of list)st.put({k:key(s,x.n),titolo:x.t})});for(const x of list)cat.set(key(s,x.n),x.t);$("titText").value="";render();check();titInfo();$("titMsg").textContent=`Importati ${list.length} titoli per ${SNAME[s]}. `+$("titMsg").textContent}
+  catch(e){$("titMsg").textContent="Non salvato: riprova."}
+};
+let delArm=null;
+$("titDel").onclick=async()=>{const b=$("titDel");if(!delArm){b.textContent="Sicuro? Tocca di nuovo";delArm=setTimeout(()=>{delArm=null;b.textContent="Cancella titoli importati"},4000);return}
+  clearTimeout(delArm);delArm=null;b.textContent="Cancella titoli importati";try{await tx("titoli","readwrite",st=>st.clear());cat=new Map();render();check();titInfo()}catch(e){$("titMsg").textContent="Non riuscito: riprova."}};
+
 /* ---------- copia di sicurezza ---------- */
-const LB="dd-ultima-copia";
-function showLast(){let d=null;try{d=localStorage.getItem(LB)}catch(e){}$("lastBackup").textContent=d?"Ultima copia salvata: "+d.split("-").reverse().join("/"):"Nessuna copia salvata finora."}
+function showLast(){const d=lsGet("dd-ultima-copia");$("lastBackup").textContent=d?"Ultima copia salvata: "+d.split("-").reverse().join("/"):"Nessuna copia salvata finora."}
 $("expBtn").onclick=()=>{
-  const data={app:"archivio-dylan-dog",versione:1,salvato:today(),albi:[...items.values()]};
+  const data={app:"archivio-dylan-dog",versione:2,salvato:today(),albi:[...items.values()],titoli:[...cat].map(([k,titolo])=>({k,titolo}))};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="archivio-dylan-dog-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-  try{localStorage.setItem(LB,today())}catch(e){}showLast();toast("Copia salvata nei Download");
+  lsSet("dd-ultima-copia",today());showLast();toast("Copia salvata nei Download");
 };
 $("impFile").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
   try{
     const d=JSON.parse(await file.text());const list=(Array.isArray(d)?d:d.albi||[]).map(clean).filter(i=>i.numero>0);
-    if(!list.length)throw new Error("vuoto");
+    const tit=(d.titoli||[]).filter(x=>x&&typeof x.k==="string"&&/^[a-z]+-\d+$/.test(x.k)&&x.titolo).map(x=>({k:x.k,titolo:String(x.titolo).slice(0,200)}));
+    if(!list.length&&!tit.length)throw new Error("vuoto");
     const nuovi=list.filter(i=>!items.has(key(i.serie,i.numero))).length;
-    await putMany(list);$("impMsg").textContent=`Ripristinati ${list.length} albi (${nuovi} nuovi). Quelli già presenti sono stati aggiornati.`;
+    if(list.length)await putMany(list);
+    if(tit.length){await tx("titoli","readwrite",st=>{for(const x of tit)st.put(x)});for(const x of tit)cat.set(x.k,x.titolo);titInfo();render()}
+    $("impMsg").textContent=`Ripristinati ${list.length} albi (${nuovi} nuovi) e ${tit.length} titoli.`;
   }catch(err){$("impMsg").textContent="Questo file non è una copia valida dell'archivio."}
 });
+
+/* ---------- scanner: fotocamera + lettura offline del numero ---------- */
+const abs=p=>new URL(p,location.href).href;
+let ocr=null,ocrP=null,stream=null,track=null,scanning=false,locked=null,hist=[],sessione=0,lastDone={k:null,t:0};
+function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("script"));document.head.appendChild(s)})}
+function getOcr(){return ocrP||(ocrP=(async()=>{
+  await loadScript("vendor/tesseract/tesseract.min.js");
+  const w=await Tesseract.createWorker("eng",1,{workerPath:abs("vendor/tesseract/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang"),workerBlobURL:false});
+  await w.setParameters({tessedit_char_whitelist:"0123456789",tessedit_pageseg_mode:"7"});
+  return ocr=w;
+})().catch(e=>{ocrP=null;throw e}))}
+const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+function grab(){
+  const v=$("vid");if(!v.videoWidth)return null;
+  const r=v.getBoundingClientRect(),b=$("box").getBoundingClientRect(),s=Math.max(r.width/v.videoWidth,r.height/v.videoHeight);
+  const ox=r.left+(r.width-v.videoWidth*s)/2,oy=r.top+(r.height-v.videoHeight*s)/2;
+  const sx=Math.max(0,(b.left-ox)/s),sy=Math.max(0,(b.top-oy)/s),sw=Math.min(v.videoWidth-sx,b.width/s),sh=Math.min(v.videoHeight-sy,b.height/s);
+  const W=Math.round(Math.min(900,Math.max(480,sw))),H=Math.max(40,Math.round(sh*W/sw)),P=16;
+  cv.width=W+2*P;cv.height=H+2*P;cx.drawImage(v,sx,sy,sw,sh,P,P,W,H);
+  // scala di grigi + soglia automatica (Otsu); se lo sfondo è scuro inverte, così le cifre sono sempre scure su chiaro
+  const im=cx.getImageData(P,P,W,H),d=im.data,h=new Array(256).fill(0),g=new Uint8Array(W*H);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const y=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;g[j]=y;h[y]++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=0,th=128;const tot=W*H;
+  for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)**2;if(bt>best){best=bt;th=i}}
+  let dark=0;for(let j=0;j<g.length;j++)if(g[j]<=th)dark++;const inv=dark>tot/2;
+  for(let i=0,j=0;i<d.length;i+=4,j++){const on=(g[j]<=th)!==inv;const c=on?0:255;d[i]=d[i+1]=d[i+2]=c;d[i+3]=255}
+  cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.putImageData(im,P,P);
+  return cv;
+}
+async function readOnce(){
+  const c=grab();if(!c)return;
+  const {data}=await ocr.recognize(c);
+  const nums=(data.text||"").match(/\d{1,4}/g)||[];
+  const n=nums.sort((a,b)=>b.length-a.length)[0];
+  hist.push(n&&data.confidence>=45?+n:null);if(hist.length>4)hist.shift();
+  const last=hist[hist.length-1];
+  if(last&&last>0&&hist.filter(x=>x===last).length>=2){
+    if(key($("scanSerie").value,last)===lastDone.k&&Date.now()-lastDone.t<4000)return; // stesso albo appena registrato: aspetta il prossimo
+    if(scanning)lock(last);
+  }
+}
+async function loop(){
+  while(scanning){
+    if(!locked&&ocr){try{await readOnce()}catch(e){}}
+    await new Promise(r=>setTimeout(r,120));
+  }
+}
+function lock(n){locked=n;hist=[];$("box").classList.add("read");if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}showRes()}
+function showRes(){
+  const s=$("scanSerie").value,n=locked,it=items.get(key(s,n)),t=titleOf(s,n),r=$("res");
+  r.hidden=false;r.className="res "+(it?"have":"miss");
+  r.innerHTML=`<div class="resTop"><button type="button" id="rMinus" aria-label="Numero precedente">−</button><span class="num">${n}</span><button type="button" id="rPlus" aria-label="Numero successivo">+</button></div>
+   <p class="big">${it?ICON_HAVE+"CE L'HAI GIÀ":ICON_MISS+"NON CE L'HAI"}</p><p class="t">${esc(nome(s,n))}${t?" · "+esc(t):""}</p>
+   <div class="btns">${it?`<button type="button" class="okb" id="rNext">OK, il prossimo</button><button type="button" id="rDel">Togli</button>`:`<button type="button" class="pri" id="rAdd">Aggiungi</button><button type="button" id="rSkip">Salta</button>`}</div>`;
+  $("sHint").textContent="Numero letto. Se è sbagliato correggilo con − e +.";
+  $("rMinus").onclick=()=>{if(locked>1){locked--;showRes()}};$("rPlus").onclick=()=>{locked++;showRes()};
+  const next=()=>{lastDone={k:key(s,locked),t:Date.now()};locked=null;r.hidden=true;$("box").classList.remove("read");$("sHint").textContent="Metti il numero dell'albo dentro il riquadro"};
+  if($("rAdd"))$("rAdd").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Salvataggio…";try{await addAlbo(s,locked,"");sessione++;counter();toast("Aggiunto "+nome(s,locked));next()}catch(err){b.disabled=false;b.textContent="Non salvato: riprova"}};
+  if($("rSkip"))$("rSkip").onclick=next;if($("rNext"))$("rNext").onclick=next;
+  if($("rDel"))$("rDel").onclick=async e=>{const b=e.currentTarget,old=items.get(key(s,locked));b.disabled=true;try{await del(s,locked);toast("Tolto "+nome(s,old.numero),()=>put(old));next()}catch(err){b.disabled=false;b.textContent="Non riuscito: riprova"}};
+}
+function counter(){const c=$("sCount");c.hidden=!sessione;c.textContent=`Aggiunti in questa sessione: ${sessione} · in tutto ${items.size}`}
+async function openScan(){
+  $("scan").hidden=false;$("res").hidden=true;locked=null;hist=[];sessione=0;counter();$("scanSerie").value=$("serie").value;
+  $("sHint").textContent="Accendo la fotocamera…";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("sHint").textContent="Questo browser non permette di usare la fotocamera. Scrivi il numero a mano.";return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+    const v=$("vid");v.srcObject=stream;await v.play();
+    track=stream.getVideoTracks()[0];const caps=track.getCapabilities?track.getCapabilities():{};
+    $("torch").hidden=!caps.torch;$("torch").setAttribute("aria-pressed","false");$("torch").textContent="Luce";
+    if(caps.focusMode&&caps.focusMode.includes("continuous"))track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+  }catch(e){$("sHint").textContent=e&&e.name==="NotAllowedError"?"Permesso per la fotocamera negato. Abilitalo dalle impostazioni del sito in Chrome, poi riprova.":"Non riesco ad accendere la fotocamera. Chiudi e riprova.";return}
+  if(!ocr)$("sHint").textContent="Preparo il riconoscimento… (la prima volta qualche secondo)";
+  try{await getOcr()}catch(e){$("sHint").textContent="Non riesco a caricare il riconoscimento. La prima volta serve internet: collegati e riprova.";return}
+  if($("scan").hidden)return;
+  $("sHint").textContent="Metti il numero dell'albo dentro il riquadro";
+  scanning=true;loop();
+}
+function closeScan(){scanning=false;locked=null;if(stream)for(const t of stream.getTracks())t.stop();stream=null;track=null;$("vid").srcObject=null;$("scan").hidden=true;$("box").classList.remove("read");render();check()}
+$("scanBtn").onclick=openScan;$("scanClose").onclick=closeScan;
+$("scanSerie").onchange=()=>{if(locked)showRes()};
+$("torch").onclick=async()=>{const b=$("torch"),on=b.getAttribute("aria-pressed")!=="true";try{await track.applyConstraints({advanced:[{torch:on}]});b.setAttribute("aria-pressed",on);b.textContent=on?"Luce accesa":"Luce"}catch(e){}};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("scan").hidden)closeScan()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("scan").hidden)closeScan();$("sheet").classList.remove("show")}});
 
 /* ---------- avvisi ---------- */
 let tt=null;
 function toast(msg,undo){$("toastMsg").textContent=msg;const u=$("toastUndo");u.style.display=undo?"":"none";u.onclick=()=>{undo&&undo();$("toast").classList.remove("show")};$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("show"),4500)}
 
 /* ---------- avvio ---------- */
-showLast();check();
+setMode(mode);showLast();check();
 load().catch(()=>{$("list").innerHTML=`<p class="empty">Impossibile aprire la memoria del telefono. Chiudi e riapri l'app.</p>`});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{if(!ok)$("storeInfo").textContent+=" Ricordati di salvare ogni tanto una copia di sicurezza."}).catch(()=>{});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-$("numero").focus();
 }
 </script>
 </body>
