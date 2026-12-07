@@ -148,11 +148,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <p class="hint" id="bulkMsg" role="status"></p>
   </div>
   <div class="card">
-    <h2>Elenco dei titoli</h2>
-    <p class="hint">Incolla l'elenco dei titoli di una serie, una riga per albo, con il numero all'inizio. Esempio: <b>1 Titolo del primo albo</b>. Va bene anche copiare una tabella da un sito: riconosco numero e titolo. I titoli compaiono in collezione e nella ricerca, anche per gli albi che non hai.</p>
+    <h2>Titoli degli albi</h2>
+    <p class="hint">I titoli sono già inclusi nell'app e vengono aggiunti da soli quando inquadri o scrivi un numero. Qui puoi aggiungere quelli delle uscite nuove o correggerne uno: una riga per albo, con il numero all'inizio. Esempio: <b>485 Titolo del nuovo albo</b>.</p>
     <label for="titSerie">Serie</label><select id="titSerie"></select>
     <label for="titText">Titoli</label><textarea id="titText" placeholder="1 Titolo del primo albo&#10;2 Titolo del secondo albo"></textarea>
-    <div class="btns"><button type="button" class="pri" id="titBtn">Importa titoli</button><button type="button" id="titDel">Cancella titoli importati</button></div>
+    <div class="btns"><button type="button" class="pri" id="titBtn">Importa titoli</button><button type="button" id="titDel">Cancella titoli aggiunti a mano</button></div>
     <p class="hint" id="titMsg" role="status"></p>
   </div>
   <div class="card">
@@ -165,6 +165,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     </div>
     <p class="hint" id="impMsg" role="status"></p>
     <p class="hint" id="storeInfo">Funziona anche senza internet. Nessun account, nessun dato inviato online.</p>
+    <p class="hint">Titoli degli albi tratti da Wikipedia in italiano, licenza CC BY-SA 4.0.</p>
   </div>
 </section>
 </main>
@@ -193,7 +194,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 
 <script>
 {
-const SERIES=[["regolare","Serie regolare"],["speciale","Speciale"],["colorfest","Color Fest"],["maxi","Maxi"],["almanacco","Almanacco della Paura"],["gigante","Gigante"],["oldboy","Old Boy"],["altro","Altro / fuori serie"]];
+const SERIES=[["regolare","Serie regolare"],["speciale","Speciale"],["colorfest","Color Fest"],["maxi","Maxi"],["almanacco","Almanacco della Paura"],["gigante","Gigante"],["oldboy","Old Boy"],["oldboy2","Old Boy (2ª serie)"],["altro","Altro / fuori serie"]];
 const SNAME=Object.fromEntries(SERIES);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -204,8 +205,10 @@ const nome=(s,n)=>(s==="regolare"?"Dylan Dog":SNAME[s])+" n. "+n;
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let items=new Map(),cat=new Map(),lastHit=null;
-const titleOf=(s,n)=>items.get(key(s,n))?.titolo||cat.get(key(s,n))||"";
+let items=new Map(),cat=new Map(),builtin=new Map(),lastHit=null;
+// titoli inclusi nell'app (titoli.json) + titoli importati a mano, che hanno la precedenza
+const knownTitle=(s,n)=>cat.get(key(s,n))||builtin.get(key(s,n))||"";
+const titleOf=(s,n)=>items.get(key(s,n))?.titolo||knownTitle(s,n);
 
 /* ---------- memoria del telefono (IndexedDB) ---------- */
 let dbp=null;
@@ -220,7 +223,8 @@ async function load(){
 async function putMany(list){await tx("albi","readwrite",st=>{for(const it of list)st.put({...it,k:key(it.serie,it.numero)})});for(const it of list)items.set(key(it.serie,it.numero),it);render()}
 const put=it=>putMany([it]);
 async function del(s,n){await tx("albi","readwrite",st=>st.delete(key(s,n)));items.delete(key(s,n));render()}
-async function addAlbo(s,n,titolo){const old=items.get(key(s,n));await put({serie:s,numero:n,titolo:titolo||old?.titolo||"",aggiunto:old?.aggiunto||today()})}
+async function addAlbo(s,n,titolo){const old=items.get(key(s,n));await put({serie:s,numero:n,titolo:titolo||old?.titolo||knownTitle(s,n),aggiunto:old?.aggiunto||today()})}
+async function loadBuiltin(){try{const r=await fetch("titoli.json");const d=await r.json();const m=new Map();for(const [s,list] of Object.entries(d))if(SNAME[s])for(const [n,t] of Object.entries(list))if(+n>0&&typeof t==="string")m.set(key(s,+n),t.slice(0,200));builtin=m;render();check();titInfo()}catch(e){}}
 
 /* ---------- verifica numero scritto, dal vivo ---------- */
 function readForm(){const n=parseInt($("numero").value,10);return n>0&&n<100000?{serie:$("serie").value,numero:n,titolo:$("titolo").value.trim()}:null}
@@ -269,7 +273,7 @@ function render(){
     return`<div class="series"><h3><span>${name}</span><span>${g.length} albi</span></h3><div class="${mode==="griglia"?"grid":"rows"}">${g.map(rowHtml).join("")}</div></div>`}).join("");
   // dall'elenco dei titoli: albi che corrispondono alla ricerca ma non possiedi
   if(q){
-    const o=[];for(const [k,t] of cat){if(items.has(k))continue;const i=k.lastIndexOf("-"),s=k.slice(0,i),n=+k.slice(i+1);if((!f||s===f)&&matches(s,n,q))o.push({s,n,t})}
+    const o=[],all=new Map([...builtin,...cat]);for(const [k,t] of all){if(items.has(k))continue;const i=k.lastIndexOf("-"),s=k.slice(0,i),n=+k.slice(i+1);if((!f||s===f)&&matches(s,n,q))o.push({s,n,t})}
     o.sort((a,b)=>a.s===b.s?a.n-b.n:a.s<b.s?-1:1);
     if(/^\d+$/.test(q)&&!arr.some(i=>String(i.numero)===q)&&!o.some(x=>String(x.n)===q))o.unshift({s:f||"regolare",n:+q,t:""});
     $("others").innerHTML=o.length?`<h3><span>Non ce l'hai</span><span>${o.length}</span></h3><div class="rows">${o.slice(0,40).map(x=>`<div class="r notown"><span class="num">${x.n}</span><span class="t${x.t?"":" no"}">${x.t?esc(x.t):esc(nome(x.s,x.n))}</span><span class="tag miss">manca</span></div>`).join("")}</div>`:"";
@@ -299,14 +303,14 @@ $("bulkBtn").onclick=async()=>{
   const s=$("bulkSerie").value,nums=parseNums($("bulk").value).filter(n=>!items.has(key(s,n)));
   if(!nums.length){$("bulkMsg").textContent="Nessun numero nuovo da aggiungere.";return}
   const b=$("bulkBtn");b.disabled=true;
-  try{await putMany(nums.map(n=>({serie:s,numero:n,titolo:"",aggiunto:today()})));$("bulkMsg").textContent=`Aggiunti ${nums.length} albi a ${SNAME[s]}.`;$("bulk").value=""}
+  try{await putMany(nums.map(n=>({serie:s,numero:n,titolo:knownTitle(s,n),aggiunto:today()})));$("bulkMsg").textContent=`Aggiunti ${nums.length} albi a ${SNAME[s]}.`;$("bulk").value=""}
   catch(e){$("bulkMsg").textContent="Non salvato: riprova."}
   b.disabled=false;
 };
 
 /* ---------- elenco dei titoli ---------- */
 function parseTitles(txt){const out=[];for(const line of txt.split(/\r?\n/)){const m=line.match(/^\s*(?:n\.?\s*|#\s*)?(\d{1,5})\s*(?:[\t|;:,.)\]–—-]+\s*)?(.*\S)\s*$/i);if(!m)continue;const n=+m[1];let t=m[2].split("\t").map(x=>x.trim()).filter(x=>x&&!/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(x)&&!/^\d+$/.test(x))[0]||"";t=t.replace(/^["«“]|["»”]$/g,"").trim();if(n>0&&t)out.push({n,t:t.slice(0,200)})}return out}
-function titInfo(){const per={};for(const k of cat.keys()){const s=k.slice(0,k.lastIndexOf("-"));per[s]=(per[s]||0)+1}const parts=Object.entries(per).map(([s,c])=>SNAME[s]+": "+c);$("titMsg").textContent=parts.length?"Titoli presenti — "+parts.join(", ")+".":"Nessun elenco di titoli importato."}
+function titInfo(){let maxReg=0;for(const k of builtin.keys())if(k.startsWith("regolare-"))maxReg=Math.max(maxReg,+k.slice(9));$("titMsg").textContent=(builtin.size?`Inclusi ${builtin.size} titoli (serie regolare fino al n. ${maxReg} e serie speciali).`:"")+(cat.size?` Aggiunti a mano: ${cat.size}.`:"")}
 $("titBtn").onclick=async()=>{
   const s=$("titSerie").value,list=parseTitles($("titText").value);
   if(!list.length){$("titMsg").textContent="Non trovo righe con numero e titolo. Esempio: 12 Titolo dell'albo";return}
@@ -314,8 +318,8 @@ $("titBtn").onclick=async()=>{
   catch(e){$("titMsg").textContent="Non salvato: riprova."}
 };
 let delArm=null;
-$("titDel").onclick=async()=>{const b=$("titDel");if(!delArm){b.textContent="Sicuro? Tocca di nuovo";delArm=setTimeout(()=>{delArm=null;b.textContent="Cancella titoli importati"},4000);return}
-  clearTimeout(delArm);delArm=null;b.textContent="Cancella titoli importati";try{await tx("titoli","readwrite",st=>st.clear());cat=new Map();render();check();titInfo()}catch(e){$("titMsg").textContent="Non riuscito: riprova."}};
+$("titDel").onclick=async()=>{const b=$("titDel");if(!delArm){b.textContent="Sicuro? Tocca di nuovo";delArm=setTimeout(()=>{delArm=null;b.textContent="Cancella titoli aggiunti a mano"},4000);return}
+  clearTimeout(delArm);delArm=null;b.textContent="Cancella titoli aggiunti a mano";try{await tx("titoli","readwrite",st=>st.clear());cat=new Map();render();check();titInfo()}catch(e){$("titMsg").textContent="Non riuscito: riprova."}};
 
 /* ---------- copia di sicurezza ---------- */
 function showLast(){const d=lsGet("dd-ultima-copia");$("lastBackup").textContent=d?"Ultima copia salvata: "+d.split("-").reverse().join("/"):"Nessuna copia salvata finora."}
@@ -428,7 +432,7 @@ let tt=null;
 function toast(msg,undo){$("toastMsg").textContent=msg;const u=$("toastUndo");u.style.display=undo?"":"none";u.onclick=()=>{undo&&undo();$("toast").classList.remove("show")};$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("show"),4500)}
 
 /* ---------- avvio ---------- */
-setMode(mode);showLast();check();
+setMode(mode);showLast();check();loadBuiltin();
 load().catch(()=>{$("list").innerHTML=`<p class="empty">Impossibile aprire la memoria del telefono. Chiudi e riapri l'app.</p>`});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(ok=>{if(!ok)$("storeInfo").textContent+=" Ricordati di salvare ogni tanto una copia di sicurezza."}).catch(()=>{});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});

@@ -1,6 +1,6 @@
 // Funzionamento offline: tiene in memoria i file dell'app. I dati della collezione NON passano di qui.
-const CACHE = "archivio-dd-v2";
-const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
+const CACHE = "archivio-dd-v3";
+const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "titoli.json",
   // riconoscimento del numero (scaricato una volta sola, poi funziona senza internet)
   "vendor/tesseract/tesseract.min.js", "vendor/tesseract/worker.min.js", "vendor/lang/eng.traineddata.gz",
   "vendor/core/tesseract-core-relaxedsimd-lstm.wasm.js"];

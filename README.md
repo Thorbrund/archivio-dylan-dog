@@ -9,8 +9,10 @@ e controllare in edicola se un numero ce l'hai già.
 - **Inquadra un albo**: la fotocamera legge il numero stampato in copertina, direttamente sul
   telefono e senza internet (Tesseract.js, in `vendor/`). Dopo la lettura chiede conferma:
   Aggiungi / Togli, con − e + per correggere il numero.
-- **Titoli e ricerca**: si incolla l'elenco dei titoli di una serie (una riga per albo, numero all'inizio);
-  la ricerca trova anche gli albi che mancano.
+- **Titoli automatici**: `titoli.json` contiene numero e titolo di ogni albo (serie regolare fino al n. 484,
+  Speciale, Color Fest, Almanacco della Paura, Gigante, Maxi, Old Boy). Quando si aggiunge un albo il titolo
+  viene salvato da solo. Per le uscite nuove si possono aggiungere titoli a mano dalla scheda «Altro».
+- **Ricerca** per numero o titolo, anche tra gli albi che mancano.
 - **Copia di sicurezza**: dalla scheda «Altro» si salva un file `.json` nei Download
   e lo si può ripristinare su un altro telefono.
 
@@ -26,3 +28,8 @@ e controllare in edicola se un numero ce l'hai già.
 - `vendor/` — lettore di testo offline [Tesseract.js](https://github.com/naptha/tesseract.js) 7 e dati della lingua (licenza Apache 2.0, vedi i file LICENSE)
 
 Per pubblicare un aggiornamento: modifica i file e cambia `CACHE` in `sw.js` (es. `archivio-dd-v3`).
+
+## Fonti
+I titoli in `titoli.json` sono tratti dalle pagine «Albi di Dylan Dog» e «Albi fuori serie di Dylan Dog»
+di Wikipedia in italiano (dicembre 2026), licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Negli albi con più storie i titoli sono uniti da « / ». Per aggiornarli: cambia `titoli.json` e la versione `CACHE` in `sw.js`.
