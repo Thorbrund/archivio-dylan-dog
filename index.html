@@ -74,8 +74,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .scan{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
 .scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .boxWrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.box{width:min(72vw,420px);height:min(26vw,150px);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 100vmax #000a}
+.box{width:min(62vw,320px);height:min(24vw,124px);border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 100vmax #000a}
 .box.read{border-color:#7ff0a8}
+.box.dorso{width:min(92vw,620px);height:min(14vw,76px)}
+.box.dorso.vert{width:min(17vw,84px);height:min(46vh,440px)}
+.scan:has(.box.vert) .sMid{justify-content:flex-end;padding-bottom:8px}
+.mseg{display:flex;flex:1 1 100%;border:1px solid #fff4;border-radius:10px;overflow:hidden}.mseg button{flex:1;border:0;border-radius:0;background:#000b}.mseg button[aria-pressed=true]{background:var(--red);color:#fff}
 .sTop,.sBot{position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sTop select{flex:1 1 140px;width:auto}
 .sMid{flex:1;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding-top:8px;pointer-events:none}
@@ -88,6 +92,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .resTop button{min-width:56px;font-size:24px;padding:0}
 .res .big{font-size:26px;text-align:center;margin:6px 0 0;display:flex;justify-content:center;align-items:center;gap:8px}
 .res .t{text-align:center;color:var(--mute);margin:0}
+.peek{display:block;height:40px;max-width:70vw;margin:8px auto 0;border-radius:6px;background:#fff;opacity:.9}
+.peekL{font-size:12px;color:#ccc;text-align:center;margin:2px 0 0;background:#000a;border-radius:6px;padding:0 6px}
+.chips{display:grid;gap:8px;margin-top:10px}.chips button{justify-content:flex-start;font-weight:400}.chips b{font:700 24px var(--head);margin-right:4px}
+.zoomWrap{display:flex;align-items:center;gap:8px;background:#000a;border-radius:10px;padding:4px 10px;color:#ddd;font-size:14px}.zoomWrap input{min-height:40px;padding:0;background:none;border:0}
 .sCount{color:#ddd;text-align:center;font-size:14px;background:#000a;border-radius:8px;padding:4px;margin:8px 0 0}
 @media (prefers-reduced-motion:no-preference){.verdict.have,.verdict.miss,.res{animation:pop .2s ease-out}@keyframes pop{from{transform:scale(.97);opacity:.5}}}
 </style>
@@ -106,7 +114,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <section id="vCheck" class="view on">
   <div class="card">
     <button type="button" class="scanBtn" id="scanBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h7M32 6h7a3 3 0 0 1 3 3v7M42 32v7a3 3 0 0 1-3 3h-7M16 42H9a3 3 0 0 1-3-3v-7" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="13" y="19" width="22" height="10" rx="2" fill="#d0142c"/></svg>Inquadra un albo</button>
-    <p class="hint">Punta la fotocamera sul numero stampato in copertina: lo riconosco e ti dico se ce l'hai. Funziona anche senza internet.</p>
+    <p class="hint">Inquadra il dorso dell'albo (la scritta DYLAN DOG con il numero) oppure il numero in copertina: lo riconosco e ti dico se ce l'hai. Funziona anche senza internet.</p>
     <p class="or">oppure scrivi il numero</p>
     <form id="manual" autocomplete="off">
       <div class="row">
@@ -177,9 +185,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <button type="button" id="scanClose">✕ Chiudi</button>
     <select id="scanSerie" aria-label="Serie"></select>
     <button type="button" id="torch" hidden aria-pressed="false">Luce</button>
+    <button type="button" id="rotBox">↻ Ruota riquadro</button>
+    <div class="mseg" role="group" aria-label="Cosa inquadri"><button type="button" id="mDorso" aria-pressed="true">Dorso</button><button type="button" id="mCop" aria-pressed="false">Numero in copertina</button></div>
   </div>
-  <div class="sMid"><p class="sHint" id="sHint" role="status">Accendo la fotocamera…</p></div>
+  <div class="sMid"><p class="sHint" id="sHint" role="status">Accendo la fotocamera…</p><canvas class="peek" id="peek" aria-hidden="true"></canvas><p class="peekL">cosa vede il lettore</p></div>
   <div class="sBot">
+    <label class="zoomWrap" id="zoomWrap" hidden>Zoom <input type="range" id="zoom" min="1" max="2" step="0.1"></label>
+    <button type="button" class="pri" id="snap">Leggi adesso</button>
     <div class="res" id="res" hidden aria-live="polite"></div>
     <p class="sCount" id="sCount" hidden></p>
   </div>
@@ -344,51 +356,173 @@ $("impFile").addEventListener("change",async e=>{
 
 /* ---------- scanner: fotocamera + lettura offline del numero ---------- */
 const abs=p=>new URL(p,location.href).href;
-let ocr=null,ocrP=null,stream=null,track=null,scanning=false,locked=null,hist=[],sessione=0,lastDone={k:null,t:0};
+let ocr=null,ocrP=null,stream=null,track=null,scanning=false,locked=null,recent=[],sessione=0,lastDone={k:null,t:0},pass=0,busy=false;
 function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("script"));document.head.appendChild(s)})}
 function getOcr(){return ocrP||(ocrP=(async()=>{
   await loadScript("vendor/tesseract/tesseract.min.js");
   const w=await Tesseract.createWorker("eng",1,{workerPath:abs("vendor/tesseract/worker.min.js"),corePath:abs("vendor/core"),langPath:abs("vendor/lang"),workerBlobURL:false});
+  // solo cifre: permettere altri segni fa "inventare" punti in mezzo al numero.
+  // Prezzi e anni si scartano dopo: gli anni hanno 4 cifre, il prezzo è stampato più piccolo del numero.
   await w.setParameters({tessedit_char_whitelist:"0123456789",tessedit_pageseg_mode:"7"});
   return ocr=w;
 })().catch(e=>{ocrP=null;throw e}))}
+// numero più alto plausibile per la serie (dai titoli inclusi), così anni e prezzi non passano
+function maxFor(s){let m=0;for(const k of builtin.keys())if(k.startsWith(s+"-"))m=Math.max(m,+k.slice(s.length+1));for(const k of cat.keys())if(k.startsWith(s+"-"))m=Math.max(m,+k.slice(s.length+1));return m?m+40:999}
+const PAD=40; // margine bianco intorno all'immagine letta
+let cut=false,cutAt=0; // lettura scartata perché il numero toccava il bordo (e quando)
 const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
-function grab(){
+function grab(mode,rot){
   const v=$("vid");if(!v.videoWidth)return null;
   const r=v.getBoundingClientRect(),b=$("box").getBoundingClientRect(),s=Math.max(r.width/v.videoWidth,r.height/v.videoHeight);
   const ox=r.left+(r.width-v.videoWidth*s)/2,oy=r.top+(r.height-v.videoHeight*s)/2;
   const sx=Math.max(0,(b.left-ox)/s),sy=Math.max(0,(b.top-oy)/s),sw=Math.min(v.videoWidth-sx,b.width/s),sh=Math.min(v.videoHeight-sy,b.height/s);
-  const W=Math.round(Math.min(900,Math.max(480,sw))),H=Math.max(40,Math.round(sh*W/sw)),P=16;
-  cv.width=W+2*P;cv.height=H+2*P;cx.drawImage(v,sx,sy,sw,sh,P,P,W,H);
-  // scala di grigi + soglia automatica (Otsu); se lo sfondo è scuro inverte, così le cifre sono sempre scure su chiaro
-  const im=cx.getImageData(P,P,W,H),d=im.data,h=new Array(256).fill(0),g=new Uint8Array(W*H);
-  for(let i=0,j=0;i<d.length;i+=4,j++){const y=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;g[j]=y;h[y]++}
-  let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=0,th=128;const tot=W*H;
-  for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)**2;if(bt>best){best=bt;th=i}}
-  let dark=0;for(let j=0;j<g.length;j++)if(g[j]<=th)dark++;const inv=dark>tot/2;
-  for(let i=0,j=0;i<d.length;i+=4,j++){const on=(g[j]<=th)!==inv;const c=on?0:255;d[i]=d[i+1]=d[i+2]=c;d[i+3]=255}
+  if(sw<8||sh<8)return null;
+  // altezza fissa di lavoro: il lettore rende meglio con cifre di media grandezza e un margine bianco intorno
+  // rot: angolo in gradi; con 90/270 un dorso verticale diventa una riga orizzontale da leggere
+  const ang=((rot||0)%360+360)%360,turn=ang===90||ang===270,short=turn?sw:sh,long=turn?sh:sw;
+  const H=110,W=Math.max(60,Math.round(long*H/short)),P=PAD;
+  cv.width=W+2*P;cv.height=H+2*P;cx.imageSmoothingQuality="high";cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
+  const dw=sw*H/short,dh=sh*H/short;cx.save();cx.translate(P+W/2,P+H/2);cx.rotate(ang*Math.PI/180);cx.drawImage(v,sx,sy,sw,sh,-dw/2,-dh/2,dw,dh);cx.restore();
+  const im=cx.getImageData(P,P,W,H),d=im.data,g=new Uint8Array(W*H),tot=W*H;
+  // "yellow": quanto è giallo il pixel (scritte gialle del dorso); altrimenti luminosità
+  if(mode==="yellow")for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=Math.max(0,Math.min(255,(Math.min(d[i],d[i+1])-d[i+2])*2));
+  else for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;
+  const on=new Uint8Array(tot); // 1 = pixel del testo (dopo la soglia); polarità decisa sotto
+  let known=false;
+  if(mode==="yellow"){
+    const h=new Array(256).fill(0);for(let j=0;j<tot;j++)h[g[j]]++;
+    let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=0,th=128;
+    for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)**2;if(bt>best){best=bt;th=i}}
+    th=Math.max(th,40);for(let j=0;j<tot;j++)on[j]=g[j]>th?1:0;known=true;
+  }else if(mode==="bright"){
+    // testo chiaro su fascia scura: soglia locale, si tengono i pixel più chiari dei vicini
+    const S=new Float64Array((W+1)*(H+1));
+    for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
+    const R=Math.max(6,Math.round(H/4));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
+      const m=(S[y1*(W+1)+x1]-S[y0*(W+1)+x1]-S[y1*(W+1)+x0]+S[y0*(W+1)+x0])/((x1-x0)*(y1-y0));on[y*W+x]=g[y*W+x]>m+18?1:0}
+    known=true;
+  }else if(mode==="otsu"){
+    const h=new Array(256).fill(0);for(let j=0;j<tot;j++)h[g[j]]++;
+    let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=0,th=128;
+    for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,bt=wB*wF*(mB-mF)**2;if(bt>best){best=bt;th=i}}
+    for(let j=0;j<tot;j++)on[j]=g[j]<=th?1:0;
+  }else{
+    // soglia locale (media su una finestra): regge meglio sfondi disegnati e luce non uniforme
+    const S=new Float64Array((W+1)*(H+1));
+    for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+row}}
+    const R=Math.max(8,Math.round(H/3));
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
+      const m=(S[y1*(W+1)+x1]-S[y0*(W+1)+x1]-S[y1*(W+1)+x0]+S[y0*(W+1)+x0])/((x1-x0)*(y1-y0));on[y*W+x]=g[y*W+x]<m-12?1:0}
+    // in questa modalità il testo chiaro su fondo scuro risulta "non scuro": lo ricaviamo confrontando con l'inverso
+    let dk=0;for(let j=0;j<tot;j++)dk+=on[j];
+    if(dk<tot*0.04){for(let y=0;y<H;y++)for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1),y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);
+      const m=(S[y1*(W+1)+x1]-S[y0*(W+1)+x1]-S[y1*(W+1)+x0]+S[y0*(W+1)+x0])/((x1-x0)*(y1-y0));on[y*W+x]=g[y*W+x]>m+12?1:0}}
+  }
+  let dark=0;for(let j=0;j<tot;j++)dark+=on[j];const inv=known?false:dark>tot/2;
+  for(let i=0,j=0;i<d.length;i+=4,j++){const c=(on[j]===1)!==inv?0:255;d[i]=d[i+1]=d[i+2]=c;d[i+3]=255}
   cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.putImageData(im,P,P);
+  const pk=$("peek"),pc=pk.getContext("2d");pk.width=cv.width/3|0;pk.height=cv.height/3|0;pc.drawImage(cv,0,0,pk.width,pk.height);
   return cv;
 }
-async function readOnce(){
-  const c=grab();if(!c)return;
-  const {data}=await ocr.recognize(c);
-  const nums=(data.text||"").match(/\d{1,4}/g)||[];
-  const n=nums.sort((a,b)=>b.length-a.length)[0];
-  hist.push(n&&data.confidence>=45?+n:null);if(hist.length>4)hist.shift();
-  const last=hist[hist.length-1];
-  if(last&&last>0&&hist.filter(x=>x===last).length>=2){
-    if(key($("scanSerie").value,last)===lastDone.k&&Date.now()-lastDone.t<4000)return; // stesso albo appena registrato: aspetta il prossimo
-    if(scanning)lock(last);
+const MODES={cop:[["otsu","7"],["adapt","11"],["otsu","11"],["adapt","7"]],dorso:[["bright","7",0],["bright","7",180],["yellow","7",0],["yellow","7",180]],vert:[["bright","7",270],["bright","7",90],["yellow","7",270],["yellow","7",90]]};
+let vert=lsGet("dd-vert")!=="0";
+const modesFor=()=>scanMode==="cop"?MODES.cop:vert?MODES.vert:MODES.dorso;
+let scanMode=lsGet("dd-scan")==="cop"?"cop":"dorso";
+const lettersOnly=s=>norm(s).replace(/[^a-z]/g,"");
+const HINT=()=>scanMode==="dorso"?"Metti la scritta del dorso (DYLAN DOG e numero) dentro il riquadro"+(vert?". Dorso orizzontale? Tocca «Ruota riquadro»":". Dorso verticale? Tocca «Ruota riquadro»"):"Metti il numero dell'albo dentro il riquadro";
+// legge un fotogramma e restituisce i numeri candidati con un punteggio (più alto = cifre grandi e nitide)
+async function readFrame(m){
+  cut=false;const c=grab(m[0],m[2]);if(!c)return[];
+  if(scanMode==="dorso"){
+    // dorso: 1) si trova la scritta "DOG"; 2) si rilegge SOLO con cifre il pezzo subito dopo;
+    // 3) se c'è anche il titolo giusto più avanti, la lettura è confermata
+    const {data}=await ocr.recognize(c,{tessedit_pageseg_mode:"7",tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 "},{text:true,blocks:true});
+    const up=String(data.text||"").toUpperCase(),s=$("scanSerie").value,maxN=maxFor(s);
+    const words=[];for(const bl of data.blocks||[])for(const pa of bl.paragraphs||[])for(const li of pa.lines||[])for(const w of li.words||[])words.push(w);
+    let n=null,conf=0,where=-1;
+    for(const w of words){
+      const t=String(w.text||"").toUpperCase(),i=t.search(/D[O0]G/);if(i<0||!w.bbox)continue;
+      const cw=(w.bbox.x1-w.bbox.x0)/t.length,xG=w.bbox.x0+cw*(i+3),hh=w.bbox.y1-w.bbox.y0;
+      // la parola con il numero (la stessa di DOG o la successiva) non deve toccare il bordo: potrebbe essere tagliata
+      const nw=t.length>i+3?w:words[words.indexOf(w)+1];
+      if(nw&&nw.bbox&&nw.bbox.x1>c.width-PAD-Math.max(3,cw*0.25)){cut=true;cutAt=Date.now();return[]}
+      const x0=Math.max(0,Math.round(xG+cw*0.15)),x1=Math.min(c.width,Math.round(xG+cw*4.5)),y0=Math.max(0,Math.round(w.bbox.y0-hh*0.4)),y1=Math.min(c.height,Math.round(w.bbox.y1+hh*0.4));
+      if(x1-x0<cw||y1-y0<8)break;
+      const c2=document.createElement("canvas"),P2=30;c2.width=x1-x0+2*P2;c2.height=y1-y0+2*P2;const x2=c2.getContext("2d");x2.fillStyle="#fff";x2.fillRect(0,0,c2.width,c2.height);x2.drawImage(c,x0,y0,x1-x0,y1-y0,P2,P2,x1-x0,y1-y0);
+      const r2=(await ocr.recognize(c2,{tessedit_pageseg_mode:"7",tessedit_char_whitelist:"0123456789"},{text:true})).data;
+      const d2=String(r2.text||"").match(/\d{1,3}/);
+      if(location.hash==="#debug"){console.debug("dopo DOG",JSON.stringify(r2.text),Math.round(r2.confidence||0));window.__c2=c2.toDataURL();window.__c1=c.toDataURL()}
+      if(d2&&+d2[0]>=1&&+d2[0]<=maxN){n=+d2[0];conf=r2.confidence||0;
+        // la scritta intera dice già "DOG <stesso numero>": due letture indipendenti concordano
+        const d1=up.match(/D\s*[O0]\s*G\s*([0-9]{1,3})(?![0-9])/);if(d1&&+d1[1]===n)conf=Math.max(conf,90)}
+      where=up.indexOf(t.slice(i,i+3));break;
+    }
+    if(!n){
+      // riserva: lettere scambiate per cifre subito dopo DOG (8→E/B, 4→A, 0→O/D/Q, 1→I/L/T, 5→S, 2→Z, 6→G)
+      const mm=up.match(/D\s*[O0]\s*G\s*([0-9EBAOQDILTSZG]{1,3})(?![A-Z0-9])/);
+      if(mm){const map={E:"8",B:"8",A:"4",O:"0",Q:"0",D:"0",I:"1",L:"1",T:"1",S:"5",Z:"2",G:"6"};const v=+mm[1].replace(/[A-Z]/g,ch=>map[ch]||"");if(v>=1&&v<=maxN){n=v;conf=20;where=mm.index}}
+    }
+    if(location.hash==="#debug")console.debug("ocr",m.join("/"),JSON.stringify(up.trim()),"->",n,Math.round(conf));
+    if(!n)return[];
+    const t=lettersOnly(titleOf(s,n)),seen=lettersOnly(up.slice(Math.max(0,where)));
+    if(t&&t.length>=3&&seen.includes(t))conf=100;
+    return[{n,conf,score:conf}];
   }
+  const {data}=await ocr.recognize(c,{tessedit_pageseg_mode:m[1],tessedit_char_whitelist:"0123456789"},{text:true,blocks:true});
+  const words=[];for(const bl of data.blocks||[])for(const pa of bl.paragraphs||[])for(const li of pa.lines||[])for(const w of li.words||[])words.push(w);
+  if(location.hash==="#debug")console.debug("ocr",m.join("/"),words.map(w=>w.text+":"+Math.round(w.confidence)+":h"+(w.bbox?w.bbox.y1-w.bbox.y0:0)).join(" "));
+  const maxN=maxFor($("scanSerie").value),out=[];
+  for(const w of words){
+    const raw=String(w.text||"").trim();
+    if(!/^\d{1,3}$/.test(raw))continue;              // 4 cifre = quasi sempre un anno
+    const n=+raw;if(n<1||n>maxN)continue;
+    const h=w.bbox?Math.max(1,w.bbox.y1-w.bbox.y0):10;
+    const conf=w.confidence||0;
+    out.push({n,conf,score:(0.2+conf/100)*h});
+  }
+  return out.sort((a,b)=>b.score-a.score);
+}
+async function readOnce(){
+  const L=modesFor(),m=L[pass++%L.length];
+  const c=await readFrame(m);
+  const best=c[0]?c[0].n:null;
+  // si contano le letture riuscite degli ultimi 6 secondi (i modi di lettura si alternano, non tutti trovano il numero)
+  const now=Date.now();if(c[0])recent.push({...c[0],t:now});recent=recent.filter(x=>now-x.t<6000);
+  // si accetta un numero letto 2 volte con buona sicurezza, oppure 3 volte anche con sicurezza bassa
+  const st={};for(const x of recent)if(x){const e=st[x.n]||(st[x.n]={k:0,good:0});e.k++;if(x.conf>=50)e.good++}
+  const top=Object.entries(st).sort((a,b)=>b[1].k-a[1].k)[0];
+  if(locked||!scanning)return;
+  if(top&&(top[1].good>=2||top[1].k>=3||(c[0]&&c[0].conf>=100&&c[0].n===+top[0]))){
+    const n=+top[0];
+    if(key($("scanSerie").value,n)===lastDone.k&&Date.now()-lastDone.t<4000)return; // stesso albo appena registrato
+    lock(n);
+  }else $("sHint").textContent=Date.now()-cutAt<2500?"Il numero esce dal riquadro: allontanati un po' o centralo":best?`Leggo… ${best}? Tieni fermo un attimo`:scanMode==="dorso"?"Avvicinati: la scritta del dorso deve riempire il riquadro":"Avvicinati: il numero deve riempire il riquadro";
 }
 async function loop(){
   while(scanning){
-    if(!locked&&ocr){try{await readOnce()}catch(e){}}
-    await new Promise(r=>setTimeout(r,120));
+    if(!locked&&ocr&&!busy){busy=true;try{await readOnce()}catch(e){}busy=false}
+    await new Promise(r=>setTimeout(r,80));
   }
 }
-function lock(n){locked=n;hist=[];$("box").classList.add("read");if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}showRes()}
+// "Leggi adesso": prova tutti i modi sullo stesso istante e fa scegliere tra i numeri trovati
+async function readNow(){
+  if(!ocr||locked)return;
+  const b=$("snap");b.disabled=true;b.textContent="Leggo…";
+  while(busy)await new Promise(r=>setTimeout(r,50));
+  busy=true;const all=new Map();
+  try{for(const m of modesFor()){for(const c of await readFrame(m))all.set(c.n,Math.max(all.get(c.n)||0,c.score))}}catch(e){}
+  busy=false;b.disabled=false;b.textContent="Leggi adesso";
+  if(!scanning||locked)return;
+  const list=[...all].sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+  if(!list.length){$("sHint").textContent="Non vedo un numero. Avvicinati, accendi la luce o evita i riflessi.";return}
+  if(list.length===1){lock(list[0]);return}
+  locked=-1;$("snap").hidden=true;const s=$("scanSerie").value,r=$("res");r.hidden=false;r.className="res";
+  r.innerHTML=`<p class="big" style="font-size:22px">Quale è il numero dell'albo?</p><div class="chips">${list.map(n=>`<button type="button" data-n="${n}"><b>${n}</b>${titleOf(s,n)?" · "+esc(titleOf(s,n)):""}</button>`).join("")}</div><div class="btns"><button type="button" id="rNone">Nessuno, riprova</button></div>`;
+  for(const x of r.querySelectorAll("[data-n]"))x.onclick=()=>{locked=null;lock(+x.dataset.n)};
+  $("rNone").onclick=()=>{locked=null;r.hidden=true;$("snap").hidden=false;recent=[];$("sHint").textContent=HINT()};
+}
+function lock(n){locked=n;recent=[];$("snap").hidden=true;$("box").classList.add("read");if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}showRes()}
 function showRes(){
   const s=$("scanSerie").value,n=locked,it=items.get(key(s,n)),t=titleOf(s,n),r=$("res");
   r.hidden=false;r.className="res "+(it?"have":"miss");
@@ -397,15 +531,15 @@ function showRes(){
    <div class="btns">${it?`<button type="button" class="okb" id="rNext">OK, il prossimo</button><button type="button" id="rDel">Togli</button>`:`<button type="button" class="pri" id="rAdd">Aggiungi</button><button type="button" id="rSkip">Salta</button>`}</div>`;
   $("sHint").textContent="Numero letto. Se è sbagliato correggilo con − e +.";
   $("rMinus").onclick=()=>{if(locked>1){locked--;showRes()}};$("rPlus").onclick=()=>{locked++;showRes()};
-  const next=()=>{lastDone={k:key(s,locked),t:Date.now()};locked=null;r.hidden=true;$("box").classList.remove("read");$("sHint").textContent="Metti il numero dell'albo dentro il riquadro"};
+  const next=()=>{lastDone={k:key(s,locked),t:Date.now()};locked=null;recent=[];r.hidden=true;$("snap").hidden=false;$("box").classList.remove("read");$("sHint").textContent=HINT()};
   if($("rAdd"))$("rAdd").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Salvataggio…";try{await addAlbo(s,locked,"");sessione++;counter();toast("Aggiunto "+nome(s,locked));next()}catch(err){b.disabled=false;b.textContent="Non salvato: riprova"}};
   if($("rSkip"))$("rSkip").onclick=next;if($("rNext"))$("rNext").onclick=next;
   if($("rDel"))$("rDel").onclick=async e=>{const b=e.currentTarget,old=items.get(key(s,locked));b.disabled=true;try{await del(s,locked);toast("Tolto "+nome(s,old.numero),()=>put(old));next()}catch(err){b.disabled=false;b.textContent="Non riuscito: riprova"}};
 }
 function counter(){const c=$("sCount");c.hidden=!sessione;c.textContent=`Aggiunti in questa sessione: ${sessione} · in tutto ${items.size}`}
 async function openScan(){
-  $("scan").hidden=false;$("res").hidden=true;locked=null;hist=[];sessione=0;counter();$("scanSerie").value=$("serie").value;
-  $("sHint").textContent="Accendo la fotocamera…";
+  $("scan").hidden=false;$("res").hidden=true;$("snap").hidden=false;locked=null;recent=[];sessione=0;counter();$("scanSerie").value=$("serie").value;
+  $("sHint").textContent="Accendo la fotocamera…";$("zoomWrap").hidden=true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("sHint").textContent="Questo browser non permette di usare la fotocamera. Scrivi il numero a mano.";return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
@@ -413,16 +547,24 @@ async function openScan(){
     track=stream.getVideoTracks()[0];const caps=track.getCapabilities?track.getCapabilities():{};
     $("torch").hidden=!caps.torch;$("torch").setAttribute("aria-pressed","false");$("torch").textContent="Luce";
     if(caps.focusMode&&caps.focusMode.includes("continuous"))track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+    // zoom ottico/digitale: si tiene il telefono più lontano e la messa a fuoco riesce meglio
+    if(caps.zoom&&caps.zoom.max>caps.zoom.min){const z=$("zoom"),start=Math.min(caps.zoom.max,Math.max(caps.zoom.min,2));z.min=caps.zoom.min;z.max=caps.zoom.max;z.step=caps.zoom.step||0.1;z.value=start;$("zoomWrap").hidden=false;track.applyConstraints({advanced:[{zoom:start}]}).catch(()=>{})}
   }catch(e){$("sHint").textContent=e&&e.name==="NotAllowedError"?"Permesso per la fotocamera negato. Abilitalo dalle impostazioni del sito in Chrome, poi riprova.":"Non riesco ad accendere la fotocamera. Chiudi e riprova.";return}
   if(!ocr)$("sHint").textContent="Preparo il riconoscimento… (la prima volta qualche secondo)";
   try{await getOcr()}catch(e){$("sHint").textContent="Non riesco a caricare il riconoscimento. La prima volta serve internet: collegati e riprova.";return}
   if($("scan").hidden)return;
-  $("sHint").textContent="Metti il numero dell'albo dentro il riquadro";
+  $("sHint").textContent=HINT();
   scanning=true;loop();
 }
 function closeScan(){scanning=false;locked=null;if(stream)for(const t of stream.getTracks())t.stop();stream=null;track=null;$("vid").srcObject=null;$("scan").hidden=true;$("box").classList.remove("read");render();check()}
-$("scanBtn").onclick=openScan;$("scanClose").onclick=closeScan;
-$("scanSerie").onchange=()=>{if(locked)showRes()};
+function setScanMode(m){scanMode=m;lsSet("dd-scan",m);$("mDorso").setAttribute("aria-pressed",m==="dorso");$("mCop").setAttribute("aria-pressed",m==="cop");$("box").classList.toggle("dorso",m==="dorso");$("box").classList.toggle("vert",vert);$("rotBox").hidden=m!=="dorso";recent=[];if(!locked)$("sHint").textContent=HINT()}
+$("rotBox").onclick=()=>{vert=!vert;lsSet("dd-vert",vert?"1":"0");setScanMode(scanMode)};
+$("mDorso").onclick=()=>setScanMode("dorso");$("mCop").onclick=()=>setScanMode("cop");setScanMode(scanMode);
+$("scanBtn").onclick=openScan;$("scanClose").onclick=closeScan;$("snap").onclick=readNow;
+$("scanSerie").onchange=()=>{if(locked>0)showRes()};
+$("zoom").oninput=()=>{if(track)track.applyConstraints({advanced:[{zoom:+$("zoom").value}]}).catch(()=>{})};
+// tocco sull'immagine: rimette a fuoco
+$("vid").onclick=()=>{if(!track)return;const caps=track.getCapabilities?track.getCapabilities():{};if(caps.focusMode&&caps.focusMode.includes("single-shot"))track.applyConstraints({advanced:[{focusMode:"single-shot"}]}).then(()=>setTimeout(()=>track&&track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{}),1500)).catch(()=>{})};
 $("torch").onclick=async()=>{const b=$("torch"),on=b.getAttribute("aria-pressed")!=="true";try{await track.applyConstraints({advanced:[{torch:on}]});b.setAttribute("aria-pressed",on);b.textContent=on?"Luce accesa":"Luce"}catch(e){}};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&!$("scan").hidden)closeScan()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("scan").hidden)closeScan();$("sheet").classList.remove("show")}});
